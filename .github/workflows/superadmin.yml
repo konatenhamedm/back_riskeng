@@ -1,0 +1,39 @@
+name: Create super admin
+
+# Création / remise à jour MANUELLE d'un super-administrateur sur https://back.riskeng.site.
+# Onglet Actions > "Create super admin" > Run workflow (saisir l'e-mail).
+# Prérequis : secret SUPERADMIN_PASSWORD (Settings > Secrets and variables > Actions) + secrets SSH APP_HOST / APP_USER / APP_PASS.
+# Le mot de passe est transmis au serveur par l'entrée standard : jamais dans une ligne de commande, jamais dans le dépôt.
+# Après usage : supprimer le secret SUPERADMIN_PASSWORD.
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "E-mail du super-administrateur"
+        required: true
+
+jobs:
+  superadmin:
+    runs-on: ubuntu-24.04
+    env:
+      SSHPASS: ${{ secrets.APP_PASS }}
+      SSH_OPTS: -o StrictHostKeyChecking=no -o ConnectTimeout=60 -o ConnectionAttempts=5
+      TARGET: ${{ secrets.APP_USER }}@${{ secrets.APP_HOST }}
+      SITE: back.riskeng.site
+      SUPERADMIN_PASSWORD: ${{ secrets.SUPERADMIN_PASSWORD }}
+      EMAIL: ${{ inputs.email }}
+    steps:
+      - name: Check secret
+        run: '[ -n "$SUPERADMIN_PASSWORD" ] || { echo "::error::Secret SUPERADMIN_PASSWORD absent"; exit 1; }'
+
+      - name: Install SSHPASS
+        run: sudo apt update && sudo apt install sshpass -y
+
+      - name: Create or update the super admin
+        run: |
+          APP="$(sshpass -e ssh $SSH_OPTS $TARGET "readlink -f /var/www/$SITE")/private/app"
+          SITE_ROOT="$(dirname "$(dirname "$APP")")"
+          RUN_USER="$(basename "$SITE_ROOT")"
+          printf '%s\n' "$SUPERADMIN_PASSWORD" | sshpass -e ssh $SSH_OPTS $TARGET \
+            "sudo -u '$RUN_USER' -H bash -c \"cd '$APP' && . .venv/bin/activate && python manage.py ensure_superadmin --email '$EMAIL' --password-stdin\""
