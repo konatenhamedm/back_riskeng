@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04     # figé : postgresql-client-16 doit exister (même version que le service postgres:16)
     services:
       postgres:
         image: postgres:16
