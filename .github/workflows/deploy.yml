@@ -48,8 +48,13 @@ jobs:
           python manage.py test apps 2>&1 | tee test.log; code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
             # Résumé des échecs visible dans les annotations du run (sans accès aux logs complets)
-            grep -E "^(ERROR|FAIL):" test.log | head -15 | while read -r l; do echo "::error::$l"; done
-            grep -E "^(\w*Error|AssertionError|django\.|psycopg\.|OSError|FileNotFoundError)" test.log | sort | uniq -c | sort -rn | head -8 | while read -r l; do echo "::error::$l"; done
+            python - <<'PY'
+          import re
+          t = open('test.log').read()
+          for blk in re.split(r'\n={20,}\n', t)[1:6]:
+              lines = [l for l in blk.strip().splitlines() if l.strip()]
+              print('::error::' + '%0A'.join([lines[0]] + lines[-6:]).replace('\r', '')[:900])
+          PY
           fi
           exit $code
 
