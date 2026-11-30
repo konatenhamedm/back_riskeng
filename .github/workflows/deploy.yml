@@ -66,7 +66,10 @@ jobs:
 
       - name: Resolve application directory
         run: |
-          if [ -n "${{ vars.BACK_DIR }}" ]; then DIR="${{ vars.BACK_DIR }}"
+          VAR_DIR="${{ vars.BACK_DIR }}"
+          # BACK_DIR ne doit JAMAIS être la racine web (…/web) : sources et .env y seraient exposés. On ignore alors la variable.
+          case "$VAR_DIR" in */web|*/web/) echo "ℹ️ BACK_DIR=$VAR_DIR est la racine publique : ignoré, le code va dans private/app"; VAR_DIR="";; esac
+          if [ -n "$VAR_DIR" ]; then DIR="$VAR_DIR"
           else DIR="$(sshpass -e ssh $SSH_OPTS $TARGET "readlink -f /var/www/$SITE")/private/app"; fi
           case "$DIR" in /var/www/*/private/app) ;; *) echo "❌ Dossier inattendu : '$DIR' (le site $SITE existe-t-il dans ISPConfig ?)"; exit 1;; esac
           echo "BACK_DIR=$DIR" >> "$GITHUB_ENV"; echo "Dossier : $DIR"
