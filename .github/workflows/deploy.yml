@@ -110,6 +110,7 @@ jobs:
         run: |
           sshpass -e ssh $SSH_OPTS $TARGET "bash -s" -- "$BACK_DIR" <<'REMOTE'
           set -e
+          trap 'echo "::error::Échec (ligne $LINENO) : $BASH_COMMAND"' ERR
           APP="$1"
           RUN_USER="$(stat -c %U "$APP")"; RUN_GROUP="$(stat -c %G "$APP")"
           sudo chown -R "$RUN_USER:$RUN_GROUP" "$APP" 2>/dev/null || true
@@ -120,7 +121,8 @@ jobs:
           run "python manage.py bootstrap_admin --password-file '$(dirname "$APP")/first-admin.txt'"   # crée l'admin initial seulement si aucun compte n'existe
           sudo systemctl restart riseing-backend
           sleep 3
-          sudo systemctl is-active riseing-backend || { sudo journalctl -u riseing-backend -n 40 --no-pager; exit 1; }
+          sudo systemctl is-active riseing-backend || { echo "::error::$(sudo journalctl -u riseing-backend -n 25 --no-pager | tr '\n' '|' | cut -c1-900)"; exit 1; }
+          echo "service actif"
           REMOTE
 
       - name: Health check

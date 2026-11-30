@@ -79,6 +79,7 @@ DEFAULT_FROM_EMAIL=RISE'ING <no-reply@riskeng.site>
 ENV
   $SUDO install -o "$RUN_USER" -g "$RUN_GROUP" -m 600 /tmp/riseing.env "$APP/.env"
   rm -f /tmp/riseing.env
+  umask 022      # le umask 077 ne doit servir qu'au .env : sinon .htaccess et autres fichiers deviendraient illisibles pour Apache
   echo "⚠️  Clé de chiffrement des sauvegardes générée dans $APP/.env (BACKUP_ENCRYPTION_KEY) : copiez-la dans un coffre HORS du serveur."
 fi
 
@@ -132,6 +133,7 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^/?(.*)\$ http://127.0.0.1:$PORT/\$1 [P,L]
 HT
 $SUDO chown -h "$RUN_USER:$RUN_GROUP" "$WEB/.htaccess"
+$SUDO chmod 644 "$WEB/.htaccess"
 
 echo "▶ Sauvegarde quotidienne (RPO ≤ 24 h) : base + pièces, chiffrées, 14 conservées"
 $SUDO tee /etc/cron.d/riseing-backup >/dev/null <<CRON
