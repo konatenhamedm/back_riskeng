@@ -40,6 +40,15 @@ def _bin(name: str) -> str:
     return os.path.join(settings.PG_BIN_DIR, name) if getattr(settings, 'PG_BIN_DIR', '') else name
 
 
+def parse_major(version_output: str) -> int:
+    """Version majeure d'un `pg_dump --version` : « pg_dump (PostgreSQL) 16.13 (Ubuntu 16.13-0ubuntu0.24.04.1) », « … 18.4 », « … 17devel »…"""
+    import re
+    m = re.search(r'\(PostgreSQL\)\s+(\d+)', version_output) or re.search(r'\b(\d{1,2})(?:\.\d+)?\b', version_output)
+    if not m:
+        raise OpsError(f'Version de pg_dump illisible : {version_output.strip()[:80]!r}')
+    return int(m.group(1))
+
+
 def check_tools() -> dict:
     """pg_dump doit être de version >= à celle du serveur : sinon PostgreSQL refuse la sauvegarde. Message explicite plutôt qu'un échec obscur."""
     server = connection.pg_version // 10000 if connection.pg_version >= 100000 else connection.pg_version // 100
@@ -47,8 +56,7 @@ def check_tools() -> dict:
         out = subprocess.run([_bin('pg_dump'), '--version'], capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         raise OpsError('pg_dump introuvable : installez le client PostgreSQL ou définissez PG_BIN_DIR.')
-    import re
-    client = int(re.search(r'(\d+)(?:\.\d+)?', out.split(')')[-1] if ')' in out else out).group(1))
+    client = parse_major(out)
     if client < server:
         raise OpsError(f'pg_dump {client} est plus ancien que le serveur PostgreSQL {server} : définissez PG_BIN_DIR vers des outils en version {server} (ou plus récente).')
     return {'server': server, 'client': client}

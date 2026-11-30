@@ -269,6 +269,13 @@ class R08BackupRestoreTests(TransactionTestCase):
             with self.assertRaisesMessage(backup.OpsError, 'plus ancien que le serveur'):
                 backup.check_tools()
 
+    def test_pg_dump_version_formats(self):
+        for out, major in (('pg_dump (PostgreSQL) 16.13 (Ubuntu 16.13-0ubuntu0.24.04.1)\n', 16), ('pg_dump (PostgreSQL) 18.4\n', 18),
+                           ('pg_dump (PostgreSQL) 17.2 (Debian 17.2-1.pgdg120+1)', 17), ('pg_dump (PostgreSQL) 16.14 (Homebrew)', 16)):
+            self.assertEqual(backup.parse_major(out), major, out)
+        with self.assertRaises(backup.OpsError):
+            backup.parse_major('n/a')
+
     def test_encrypted_backup_needs_the_key(self):
         from cryptography.fernet import Fernet
         key = Fernet.generate_key().decode()
