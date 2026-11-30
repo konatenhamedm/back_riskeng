@@ -24,7 +24,11 @@ from apps.questionnaires.infrastructure.models import ActivityModule, Question, 
 from apps.directory.infrastructure.models import Site
 from apps.reporting.tests.helpers import R, ReportBase
 
-HAS_PG = 'postgresql' in settings.DATABASES['default']['ENGINE'] and backup.tools_available()   # pg_dump >= version du serveur
+def has_pg() -> bool:
+    """Évalué à l'exécution (jamais à l'import : la base de test n'existe pas encore). pg_dump doit avoir une version >= celle du serveur."""
+    return 'postgresql' in settings.DATABASES['default']['ENGINE'] and backup.tools_available()
+
+
 PWD = 'Mot-de-passe-solide-1'
 
 
@@ -225,7 +229,7 @@ class R08BackupRestoreTests(TransactionTestCase):
     serialized_rollback = True      # restitue les données de migration (barème par défaut) après chaque nettoyage de base
 
     def setUp(self):
-        if not HAS_PG:
+        if not has_pg():
             self.skipTest('PostgreSQL et pg_dump requis')
         self.tmp = tempfile.mkdtemp(prefix='rg-bk-')
         self.dbs = []
