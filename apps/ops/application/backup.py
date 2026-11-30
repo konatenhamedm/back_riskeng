@@ -50,7 +50,7 @@ def parse_major(version_output: str) -> int:
 
 
 def check_tools() -> dict:
-    """pg_dump doit être de version >= à celle du serveur : sinon PostgreSQL refuse la sauvegarde. Message explicite plutôt qu'un échec obscur."""
+    """pg_dump doit avoir la MÊME version majeure que le serveur : plus ancien, PostgreSQL refuse la sauvegarde ; plus récent, elle n'est pas restaurable. Message explicite plutôt qu'un échec obscur."""
     server = connection.pg_version // 10000 if connection.pg_version >= 100000 else connection.pg_version // 100
     try:
         out = subprocess.run([_bin('pg_dump'), '--version'], capture_output=True, text=True, check=True).stdout
@@ -58,7 +58,9 @@ def check_tools() -> dict:
         raise OpsError('pg_dump introuvable : installez le client PostgreSQL ou définissez PG_BIN_DIR.')
     client = parse_major(out)
     if client < server:
-        raise OpsError(f'pg_dump {client} est plus ancien que le serveur PostgreSQL {server} : définissez PG_BIN_DIR vers des outils en version {server} (ou plus récente).')
+        raise OpsError(f'pg_dump {client} est plus ancien que le serveur PostgreSQL {server} : définissez PG_BIN_DIR vers des outils en version {server}.')
+    if client > server:      # un pg_dump plus récent écrit des paramètres inconnus du serveur (ex. transaction_timeout, PG 17) : la sauvegarde ne se restaurerait pas
+        raise OpsError(f'pg_dump {client} est plus récent que le serveur PostgreSQL {server} : la sauvegarde ne serait pas restaurable sur ce serveur. Définissez PG_BIN_DIR vers des outils en version {server}.')
     return {'server': server, 'client': client}
 
 

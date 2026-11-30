@@ -25,7 +25,7 @@ from apps.directory.infrastructure.models import Site
 from apps.reporting.tests.helpers import R, ReportBase
 
 def has_pg() -> bool:
-    """Évalué à l'exécution (jamais à l'import : la base de test n'existe pas encore). pg_dump doit avoir une version >= celle du serveur."""
+    """Évalué à l'exécution (jamais à l'import : la base de test n'existe pas encore). pg_dump doit avoir la même version majeure que le serveur."""
     return 'postgresql' in settings.DATABASES['default']['ENGINE'] and backup.tools_available()
 
 
@@ -267,6 +267,13 @@ class R08BackupRestoreTests(TransactionTestCase):
         with mock.patch('apps.ops.application.backup.subprocess.run') as run:
             run.return_value.stdout = 'pg_dump (PostgreSQL) 9.6.1'
             with self.assertRaisesMessage(backup.OpsError, 'plus ancien que le serveur'):
+                backup.check_tools()
+
+    def test_newer_client_than_server_is_refused_because_the_dump_would_not_restore(self):
+        from unittest import mock
+        with mock.patch('apps.ops.application.backup.subprocess.run') as run, mock.patch.object(backup.connection, 'pg_version', 160013):
+            run.return_value.stdout = 'pg_dump (PostgreSQL) 18.1'
+            with self.assertRaisesMessage(backup.OpsError, 'plus récent que le serveur'):
                 backup.check_tools()
 
     def test_pg_dump_version_formats(self):

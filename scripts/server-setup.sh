@@ -82,6 +82,14 @@ ENV
   echo "⚠️  Clé de chiffrement des sauvegardes générée dans $APP/.env (BACKUP_ENCRYPTION_KEY) : copiez-la dans un coffre HORS du serveur."
 fi
 
+echo "▶ Outils PostgreSQL de même version que le serveur (sauvegarde restaurable)"
+PGMAJOR=$($SUDO -u postgres psql -Atc "show server_version_num" | cut -c1-2)
+PGBIN=/usr/lib/postgresql/$PGMAJOR/bin
+if [ ! -x "$PGBIN/pg_dump" ]; then $SUDO apt-get install -y "postgresql-client-$PGMAJOR" >/dev/null 2>&1 || echo "⚠️  postgresql-client-$PGMAJOR indisponible : installez-le pour la sauvegarde"; fi
+if [ -x "$PGBIN/pg_dump" ] && ! $SUDO grep -q '^PG_BIN_DIR=' "$APP/.env"; then
+  echo "PG_BIN_DIR=$PGBIN" | $SUDO tee -a "$APP/.env" >/dev/null
+fi
+
 # Un .env laissé à la racine web serait téléchargeable publiquement : on le retire (sauvegarde privée).
 if [ -f "$WEB/.env" ]; then
   echo "⚠️  $WEB/.env retiré de la racine web"
