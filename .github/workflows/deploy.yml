@@ -43,7 +43,15 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
-      - run: python manage.py test apps
+      - name: Tests
+        run: |
+          python manage.py test apps 2>&1 | tee test.log; code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            # Résumé des échecs visible dans les annotations du run (sans accès aux logs complets)
+            grep -E "^(ERROR|FAIL):" test.log | head -15 | while read -r l; do echo "::error::$l"; done
+            grep -E "^(\w*Error|AssertionError|django\.|psycopg\.|OSError|FileNotFoundError)" test.log | sort | uniq -c | sort -rn | head -8 | while read -r l; do echo "::error::$l"; done
+          fi
+          exit $code
 
   deploy:
     needs: test
