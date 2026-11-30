@@ -113,9 +113,15 @@ jobs:
           trap 'echo "::error::Échec (ligne $LINENO) : $BASH_COMMAND"' ERR
           APP="$1"
           RUN_USER="$(stat -c %U "$APP")"; RUN_GROUP="$(stat -c %G "$APP")"
+          echo "utilisateur=$RUN_USER groupe=$RUN_GROUP dossier=$APP"
           sudo chown -R "$RUN_USER:$RUN_GROUP" "$APP" 2>/dev/null || true
-          run() { sudo -u "$RUN_USER" -H bash -c "cd '$APP' && . .venv/bin/activate && $*"; }
-          sudo -u "$RUN_USER" -H bash -c "cd '$APP' && UV_CACHE_DIR=/tmp/uv-cache-$RUN_USER UV_PYTHON_INSTALL_DIR=/opt/uv-python uv pip install --python .venv/bin/python -r requirements.txt"
+          # Exécute une commande comme l'utilisateur du site ; en cas d'échec, sa sortie d'erreur apparaît dans les annotations du run.
+          as_user() {
+            local out; out=$(sudo -u "$RUN_USER" -H bash -c "cd '$APP' && $*" 2>&1) && { echo "$out" | tail -3; return 0; }
+            echo "::error::$(echo "$*" | cut -c1-120) => $(echo "$out" | tail -10 | tr '\n' '|' | cut -c1-1200)"; return 1
+          }
+          run() { as_user ". .venv/bin/activate && $*"; }
+          as_user "UV_CACHE_DIR=/tmp/uv-cache-$RUN_USER UV_PYTHON_INSTALL_DIR=/opt/uv-python uv pip install --python .venv/bin/python -r requirements.txt"
           run "python manage.py migrate --noinput"
           run "python manage.py collectstatic --noinput"
           run "python manage.py bootstrap_admin --password-file '$(dirname "$APP")/first-admin.txt'"   # crée l'admin initial seulement si aucun compte n'existe
