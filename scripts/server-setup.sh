@@ -17,8 +17,12 @@ export DEBIAN_FRONTEND=noninteractive
 
 SITE_ROOT=$(readlink -f "/var/www/$SITE" 2>/dev/null || true)
 [ -d "$SITE_ROOT/web" ] || { echo "❌ /var/www/$SITE introuvable : créez d'abord le site $SITE dans ISPConfig."; exit 1; }
-RUN_USER=$(stat -c %U "$SITE_ROOT")
-RUN_GROUP=$(stat -c %G "$SITE_ROOT")
+# ISPConfig : /var/www/clients/client0/web53 → utilisateur d'exécution "web53", groupe "client0" (comme web48:client0 chez InstaPoint).
+# (Le propriétaire du dossier racine peut être un autre compte : on ne s'y fie pas.)
+RUN_USER=$(basename "$SITE_ROOT")
+RUN_GROUP=$(basename "$(dirname "$SITE_ROOT")")
+id "$RUN_USER" >/dev/null 2>&1 || { echo "❌ utilisateur système $RUN_USER introuvable pour $SITE_ROOT"; exit 1; }
+getent group "$RUN_GROUP" >/dev/null || RUN_GROUP=$(id -gn "$RUN_USER")
 APP=$SITE_ROOT/private/app
 WEB=$SITE_ROOT/web
 BACKUPS=/var/www/backups/riseing
@@ -37,7 +41,7 @@ $SUDO chmod -R a+rX /opt/uv-python
 
 echo "▶ Dossiers applicatifs (hors racine web : jamais servis directement)"
 $SUDO mkdir -p "$APP" "$APP/private_media" "$BACKUPS"
-$SUDO chown "$RUN_USER:$RUN_GROUP" "$APP" "$APP/private_media"
+$SUDO chown -R "$RUN_USER:$RUN_GROUP" "$APP"
 $SUDO chown "$RUN_USER:$RUN_GROUP" "$BACKUPS"; $SUDO chmod 700 "$BACKUPS"
 
 cd /tmp
@@ -90,6 +94,8 @@ if [ ! -x "$PGBIN/pg_dump" ]; then $SUDO apt-get install -y "postgresql-client-$
 if [ -x "$PGBIN/pg_dump" ] && ! $SUDO grep -q '^PG_BIN_DIR=' "$APP/.env"; then
   echo "PG_BIN_DIR=$PGBIN" | $SUDO tee -a "$APP/.env" >/dev/null
 fi
+
+[ -f "$APP/.env" ] && $SUDO chown "$RUN_USER:$RUN_GROUP" "$APP/.env" && $SUDO chmod 600 "$APP/.env"
 
 # Un .env laissé à la racine web serait téléchargeable publiquement : on le retire (sauvegarde privée).
 if [ -f "$WEB/.env" ]; then

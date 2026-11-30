@@ -112,7 +112,8 @@ jobs:
           set -e
           trap 'echo "::error::Échec (ligne $LINENO) : $BASH_COMMAND"' ERR
           APP="$1"
-          RUN_USER="$(stat -c %U "$APP")"; RUN_GROUP="$(stat -c %G "$APP")"
+          SITE_ROOT="$(dirname "$(dirname "$APP")")"       # …/client0/web53
+          RUN_USER="$(basename "$SITE_ROOT")"; RUN_GROUP="$(basename "$(dirname "$SITE_ROOT")")"
           echo "utilisateur=$RUN_USER groupe=$RUN_GROUP dossier=$APP"
           sudo chown -R "$RUN_USER:$RUN_GROUP" "$APP" 2>/dev/null || true
           # Exécute une commande comme l'utilisateur du site ; en cas d'échec, sa sortie d'erreur apparaît dans les annotations du run.
