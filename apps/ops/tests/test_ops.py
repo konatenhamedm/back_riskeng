@@ -314,3 +314,14 @@ class R08BackupRestoreTests(TransactionTestCase):
             fh.write(b'x')
         with self.assertRaises(backup.OpsError):
             self.restore(m['path'])
+
+
+class ProxyHostTests(APITestCase):
+    def test_public_host_comes_from_the_proxy_header_when_enabled(self):
+        """Derrière Apache le Host est 127.0.0.1:port ; l'hôte public arrive en X-Forwarded-Host."""
+        from django.test import override_settings
+        with override_settings(ALLOWED_HOSTS=['back.riskeng.site'], USE_X_FORWARDED_HOST=True):
+            r = self.client.get('/api/health/', HTTP_HOST='127.0.0.1:8020', HTTP_X_FORWARDED_HOST='back.riskeng.site')
+            self.assertEqual(r.status_code, 200)
+        with override_settings(ALLOWED_HOSTS=['back.riskeng.site'], USE_X_FORWARDED_HOST=False):
+            self.assertEqual(self.client.get('/api/health/', HTTP_HOST='127.0.0.1:8020', HTTP_X_FORWARDED_HOST='back.riskeng.site').status_code, 400)

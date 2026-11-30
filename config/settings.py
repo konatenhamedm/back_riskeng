@@ -208,6 +208,8 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SESSION_COOKIE_HTTPONLY = True
 
+USE_X_FORWARDED_HOST = _bool('USE_X_FORWARDED_HOST', 'False')    # derrière le proxy Apache : l'hôte public vient de X-Forwarded-Host
+
 if not DEBUG:
     SECURE_SSL_REDIRECT = _bool('SECURE_SSL_REDIRECT', 'True')
     SESSION_COOKIE_SECURE = True

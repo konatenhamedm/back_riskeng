@@ -70,6 +70,7 @@ CORS_ALLOWED_ORIGINS=$FRONT_ORIGIN
 FRONTEND_URL=$FRONT_ORIGIN
 SECURE_SSL_REDIRECT=False
 API_DOCS_ENABLED=False
+USE_X_FORWARDED_HOST=True
 DB_NAME=$DB_NAME
 DB_USER=$DB_USER
 DB_PASSWORD=$DB_PASS
@@ -96,6 +97,11 @@ if [ -x "$PGBIN/pg_dump" ] && ! $SUDO grep -q '^PG_BIN_DIR=' "$APP/.env"; then
 fi
 
 [ -f "$APP/.env" ] && $SUDO chown "$RUN_USER:$RUN_GROUP" "$APP/.env" && $SUDO chmod 600 "$APP/.env"
+
+# Clés ajoutées après coup : réparées aussi sur un .env déjà existant (idempotent)
+ensure_env() { $SUDO grep -q "^$1=" "$APP/.env" || echo "$1=$2" | $SUDO tee -a "$APP/.env" >/dev/null; }
+ensure_env USE_X_FORWARDED_HOST True
+ensure_env API_DOCS_ENABLED False
 
 # Un .env laissé à la racine web serait téléchargeable publiquement : on le retire (sauvegarde privée).
 if [ -f "$WEB/.env" ]; then
