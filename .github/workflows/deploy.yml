@@ -1,0 +1,117 @@
+name: Deploy Backend
+
+# Déploiement continu : tout push sur la branche "production" met à jour https://back.riskeng.site
+#
+# Secrets GitHub requis : APP_HOST  APP_USER  APP_PASS   (accès SSH au VPS, droits sudo)
+# Variable optionnelle  : BACK_DIR (défaut : déduit du site ISPConfig back.riskeng.site → <racine du site>/private/app)
+#
+# Le serveur est préparé automatiquement (scripts/server-setup.sh, idempotent) :
+# Python 3.13 (uv), base PostgreSQL bdrisking, .env de production, service systemd, proxy Apache, sauvegarde quotidienne.
+
+on:
+  push:
+    branches: [ production ]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      DB_NAME: riseing_ci
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: localhost
+      PGPASSWORD: postgres
+      SECRET_KEY: ci-secret
+      DEBUG: "True"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test apps
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+
+    env:
+      SSHPASS: ${{ secrets.APP_PASS }}
+      SSH_OPTS: -o StrictHostKeyChecking=no -o ConnectTimeout=60 -o ConnectionAttempts=5 -o ServerAliveInterval=15
+      TARGET: ${{ secrets.APP_USER }}@${{ secrets.APP_HOST }}
+      SITE: back.riskeng.site
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install SSHPASS
+        run: sudo apt update && sudo apt install sshpass rsync -y
+
+      - name: Prepare server (idempotent)
+        run: sshpass -e ssh $SSH_OPTS $TARGET 'bash -s' < scripts/server-setup.sh
+
+      - name: Resolve application directory
+        run: |
+          if [ -n "${{ vars.BACK_DIR }}" ]; then DIR="${{ vars.BACK_DIR }}"
+          else DIR="$(sshpass -e ssh $SSH_OPTS $TARGET "readlink -f /var/www/$SITE")/private/app"; fi
+          case "$DIR" in /var/www/*/private/app) ;; *) echo "❌ Dossier inattendu : '$DIR' (le site $SITE existe-t-il dans ISPConfig ?)"; exit 1;; esac
+          echo "BACK_DIR=$DIR" >> "$GITHUB_ENV"; echo "Dossier : $DIR"
+
+      - name: Backup Database Before Deploy
+        run: |
+          sshpass -e ssh $SSH_OPTS $TARGET "bash -s" -- "$BACK_DIR" <<'REMOTE' || echo "⚠️ Backup échoué, déploiement continue..."
+          cd "$1"; BACKUP_DIR=/var/www/backups/db; sudo mkdir -p "$BACKUP_DIR"
+          getv() { grep "^$1=" .env | tail -1 | cut -d= -f2-; }
+          F="$BACKUP_DIR/$(getv DB_NAME)_pre_deploy_$(date +%Y%m%d_%H%M%S).sql.gz"
+          PGPASSWORD="$(getv DB_PASSWORD)" pg_dump -h "$(getv DB_HOST)" -U "$(getv DB_USER)" "$(getv DB_NAME)" | gzip | sudo tee "$F" >/dev/null
+          echo "✅ Backup : $F"
+          ls -t "$BACKUP_DIR"/*.sql.gz 2>/dev/null | tail -n +11 | xargs -r sudo rm -f
+          REMOTE
+
+      - name: Upload code
+        run: |
+          sshpass -e rsync -az --delete -e "ssh $SSH_OPTS" \
+            --exclude .git --exclude .github --exclude .env --exclude .venv --exclude media \
+            --exclude private_media --exclude staticfiles --exclude __pycache__ --exclude backups \
+            ./ $TARGET:$BACK_DIR/
+
+      - name: Install, migrate and restart
+        run: |
+          sshpass -e ssh $SSH_OPTS $TARGET "bash -s" -- "$BACK_DIR" <<'REMOTE'
+          set -e
+          APP="$1"
+          RUN_USER="$(stat -c %U "$APP")"; RUN_GROUP="$(stat -c %G "$APP")"
+          sudo chown -R "$RUN_USER:$RUN_GROUP" "$APP" 2>/dev/null || true
+          run() { sudo -u "$RUN_USER" -H bash -c "cd '$APP' && . .venv/bin/activate && $*"; }
+          sudo -u "$RUN_USER" -H bash -c "cd '$APP' && UV_CACHE_DIR=/tmp/uv-cache-$RUN_USER UV_PYTHON_INSTALL_DIR=/opt/uv-python uv pip install --python .venv/bin/python -r requirements.txt"
+          run "python manage.py migrate --noinput"
+          run "python manage.py collectstatic --noinput"
+          run "python manage.py bootstrap_admin --password-file '$(dirname "$APP")/first-admin.txt'"   # crée l'admin initial seulement si aucun compte n'existe
+          sudo systemctl restart riseing-backend
+          sleep 3
+          sudo systemctl is-active riseing-backend || { sudo journalctl -u riseing-backend -n 40 --no-pager; exit 1; }
+          REMOTE
+
+      - name: Health check
+        run: |
+          for i in {1..6}; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" https://back.riskeng.site/api/ready/ || true)
+            echo "HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "❌ Le backend ne répond pas correctement (base ou stockage)"; exit 1
