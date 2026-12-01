@@ -8,7 +8,7 @@ from apps.missions.infrastructure.models import Mission, MissionSite
 
 User = settings.AUTH_USER_MODEL
 
-DEFAULT_FOOTER = 'RISE’ING Consulting — {reference} — {site} — édition {version} — Page {page}/{pages}'
+DEFAULT_FOOTER = 'RISKENG Consulting — {reference} — {site} — édition {version} — Page {page}/{pages}'
 ALL_SECTIONS = ['summary', 'scope', 'activity', 'exposures', 'prevention', 'claims', 'dependencies', 'capitals', 'scenarios', 'recommendations', 'opinions']
 
 

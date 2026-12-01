@@ -38,7 +38,7 @@ def default_template(kind: str) -> ReportTemplate:
     t = ReportTemplate.objects.filter(kind=kind, is_active=True, is_default=True).first() or ReportTemplate.objects.filter(kind=kind, is_active=True).first()
     if t:
         return t
-    return ReportTemplate.objects.create(kind=kind, name='Modèle standard RISE’ING', footer_text=DEFAULT_FOOTER, sections=list(ALL_SECTIONS), is_default=True)
+    return ReportTemplate.objects.create(kind=kind, name='Modèle standard RISKENG', footer_text=DEFAULT_FOOTER, sections=list(ALL_SECTIONS), is_default=True)
 
 
 def template_dict(t: ReportTemplate | None, kind: str) -> dict:

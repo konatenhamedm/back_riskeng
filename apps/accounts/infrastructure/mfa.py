@@ -24,7 +24,7 @@ def new_secret() -> str:
 
 
 def provisioning_uri(secret: str, email: str) -> str:
-    return pyotp.TOTP(secret).provisioning_uri(name=email, issuer_name="RISE'ING")
+    return pyotp.TOTP(secret).provisioning_uri(name=email, issuer_name="RISKENG")
 
 
 def verify(secret: str, code: str) -> bool:

@@ -1,5 +1,5 @@
 """
-Django settings — RISE'ING (logiciel de visite de risques).
+Django settings — RISKENG (logiciel de visite de risques).
 Clean Architecture : chaque app = un contexte métier (domain / application / infrastructure / interfaces).
 """
 import os
@@ -172,9 +172,9 @@ SIMPLE_JWT = {
 API_DOCS_ENABLED = _bool('API_DOCS_ENABLED', str(DEBUG))
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': "RISE'ING API",
+    'TITLE': "RISKENG API",
     'DESCRIPTION': (
-        "API du logiciel de visite de risques RISE'ING Consulting.\n\n"
+        "API du logiciel de visite de risques RISKENG Consulting.\n\n"
         "**Démarrage en 3 étapes**\n"
         "1. `POST /api/v1/auth/login/` avec `{email, password}` → `access` et `refresh`.\n"
         "2. Bouton **Authorize** ci-dessus, collez le jeton `access` (sans le mot « Bearer »).\n"
@@ -201,7 +201,7 @@ LOGIN_MAX_FAILURES = int(os.getenv('LOGIN_MAX_FAILURES', '5'))
 LOGIN_LOCKOUT_SECONDS = int(os.getenv('LOGIN_LOCKOUT_SECONDS', '900'))
 
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', "RISE'ING <no-reply@riseing.local>")
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', "RISKENG <no-reply@riseing.local>")
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 SECURE_CONTENT_TYPE_NOSNIFF = True

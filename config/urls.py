@@ -7,7 +7,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 
-admin.site.site_header = "RISE'ING — Administration"
+admin.site.site_header = "RISKENG — Administration"
 
 
 def health(_request):
@@ -44,7 +44,7 @@ def api_root(request):
     base = request.build_absolute_uri('/api/v1/')
     names = ['auth/login', 'auth/me', 'directory', 'missions', 'catalogue', 'inspection', 'evidence', 'actions', 'valuation',
              'pe', 'protection', 'formulas', 'reporting', 'quality', 'imports', 'ops', 'portal']
-    return Response({'name': "RISE'ING API", 'version': 'v1', 'docs': request.build_absolute_uri('/api/docs/'),
+    return Response({'name': "RISKENG API", 'version': 'v1', 'docs': request.build_absolute_uri('/api/docs/'),
                      'login': base + 'auth/login/', 'resources': {n: base + n + '/' for n in names}})
 
 

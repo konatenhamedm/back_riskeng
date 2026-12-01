@@ -1,6 +1,6 @@
 # 09 — Charte graphique « Horizon » (proposition)
 
-**Idée** : RISE'ING = *rise* (se lever) + *risk*. Un **bouclier** (protection) qui porte un **soleil levant** (vigilance, anticipation, amélioration continue). Sobre, lisible sur terrain (plein soleil, mobile), crédible face à des assureurs.
+**Idée** : RISKENG = *rise* (se lever) + *risk*. Un **bouclier** (protection) qui porte un **soleil levant** (vigilance, anticipation, amélioration continue). Sobre, lisible sur terrain (plein soleil, mobile), crédible face à des assureurs.
 
 ## Logo
 - Marque : `public/favicon.svg` ; version horizontale `public/logo-light.svg` / `logo-dark.svg` ; composant `Logo.tsx`.

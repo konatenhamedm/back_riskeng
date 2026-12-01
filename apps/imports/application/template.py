@@ -1,4 +1,4 @@
-"""Modèle de classeur RISE'ING : le gabarit que tous les contributeurs doivent respecter.
+"""Modèle de classeur RISKENG : le gabarit que tous les contributeurs doivent respecter.
 
 Les en-têtes sont exactement ceux que reconnaît l'importeur (voir domain/spec.py) ; un test garantit
 qu'un modèle rempli est importé sans erreur. Les lignes d'exemple commencent par « # » et sont ignorées.
@@ -40,7 +40,7 @@ SITES_COLUMNS = [
 SITES_EXAMPLES = [['#EXEMPLE-S1', 'Usine de transformation', 'Zone industrielle, lot 12', 'Abidjan', 'Agro-industrie', 'Société exemple SA']]
 
 README = [
-    ('Modèle de classeur RISE’ING Consulting', 'title'),
+    ('Modèle de classeur RISKENG Consulting', 'title'),
     (f'Version du modèle : {TEMPLATE_VERSION}', 'muted'),
     ('', None),
     ('Règles à respecter (obligatoires)', 'h2'),
@@ -69,7 +69,7 @@ def _style_header(ws, columns):
         ws.column_dimensions[get_column_letter(i)].width = width
         if help_text:
             from openpyxl.comments import Comment
-            c.comment = Comment(help_text, 'RISE’ING')
+            c.comment = Comment(help_text, 'RISKENG')
     ws.row_dimensions[1].height = 30
     ws.freeze_panes = 'A2'
 

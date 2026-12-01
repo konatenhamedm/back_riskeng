@@ -50,7 +50,7 @@ def create_share(report: Report, *, actor, request, email: str, name: str = '', 
         formats=formats, encrypt_pdf=encrypt_pdf, expires_at=timezone.now() + timedelta(days=days),
         max_downloads=max(1, min(max_downloads, 100)), note=note, created_by=actor)
     audit.record('SHARE_CREATE', actor=actor, request=request, obj=share, after={'report': str(report.pk), 'to': share.recipient_email, 'formats': formats, 'expires_at': share.expires_at.isoformat()})
-    send_mail("RISE'ING — un rapport est disponible", f"Bonjour {name or ''},\n\nUn rapport vous a été partagé (valable jusqu'au {share.expires_at:%d/%m/%Y}).\n"
+    send_mail("RISKENG — un rapport est disponible", f"Bonjour {name or ''},\n\nUn rapport vous a été partagé (valable jusqu'au {share.expires_at:%d/%m/%Y}).\n"
               f"Lien : {portal_url(token)}\n\nLe code d'accès vous est communiqué séparément par {actor.get_full_name() or actor.email}.\n",
               settings.DEFAULT_FROM_EMAIL, [share.recipient_email])
     return share, token, code

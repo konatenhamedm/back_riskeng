@@ -61,5 +61,5 @@ class TemplateDownloadView(APIView):
             kind = 'ALL'
         data = build_template(kind, themes=list(Theme.objects.values_list('label', flat=True)), modules=list(ActivityModule.objects.values_list('label', flat=True)))
         resp = HttpResponse(data, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-        resp['Content-Disposition'] = f'attachment; filename="RISEING_Modele_Classeur_v{TEMPLATE_VERSION}.xlsx"'
+        resp['Content-Disposition'] = f'attachment; filename="RISKENG_Modele_Classeur_v{TEMPLATE_VERSION}.xlsx"'
         return resp

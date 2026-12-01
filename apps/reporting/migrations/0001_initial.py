@@ -27,7 +27,7 @@ class Migration(migrations.Migration):
                 ('kind', models.CharField(choices=[('SITE', 'Rapport de site'), ('GROUP', 'Synthèse multi-sites')], max_length=6)),
                 ('name', models.CharField(max_length=150)),
                 ('cover_title', models.CharField(blank=True, max_length=200)),
-                ('footer_text', models.CharField(default='RISE’ING Consulting — {reference} — {site} — édition {version} — Page {page}/{pages}', max_length=300)),
+                ('footer_text', models.CharField(default='RISKENG Consulting — {reference} — {site} — édition {version} — Page {page}/{pages}', max_length=300)),
                 ('sections', models.JSONField(default=list)),
                 ('base_docx', models.FileField(blank=True, null=True, storage=apps.imports.infrastructure.models.private_storage, upload_to='templates/')),
                 ('is_active', models.BooleanField(default=True)),

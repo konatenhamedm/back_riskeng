@@ -6,7 +6,7 @@ LEVELS = [('P1', 'P1 · rouge', '#d92d20', 0, True), ('P2', 'P2 · orange', '#f0
 
 def create_default(apps, schema_editor):
     Scale, Level = apps.get_model('missions', 'PriorityScale'), apps.get_model('missions', 'PriorityScaleLevel')
-    scale, created = Scale.objects.get_or_create(name='Barème standard RISE’ING', defaults={'is_default': True})
+    scale, created = Scale.objects.get_or_create(name='Barème standard RISKENG', defaults={'is_default': True})
     if created:
         Level.objects.bulk_create([Level(scale=scale, priority=p, label=l, color=c, target_days=d, requires_same_day_alert=a) for p, l, c, d, a in LEVELS])
 

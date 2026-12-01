@@ -1,4 +1,4 @@
-# RISE'ING — Backend (Django / DRF, Clean Architecture)
+# RISKENG — Backend (Django / DRF, Clean Architecture)
 
 Logiciel de visite de risques. Documentation : `docs/01-ANALYSE-BD.md`, `docs/02-PRD.md`, `docs/03-PLAN-ETAPES.md`.
 

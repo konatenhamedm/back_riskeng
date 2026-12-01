@@ -20,7 +20,7 @@ def workbook(rows, sheet='Checklist', head=HEAD, title=True) -> SimpleUploadedFi
     ws = wb.active
     ws.title = sheet
     if title:
-        ws.append(['RISE’ING — Checklist terrain GNA 2027'])
+        ws.append(['RISKENG — Checklist terrain GNA 2027'])
         ws.append([])
     ws.append(head)
     for r in rows:
@@ -186,7 +186,7 @@ class TemplateTests(Base):
             r = self.download()
             self.assertEqual(r.status_code, 200)
             self.assertIn('spreadsheetml', r['Content-Type'])
-            self.assertIn('RISEING_Modele_Classeur_v', r['Content-Disposition'])
+            self.assertIn('RISKENG_Modele_Classeur_v', r['Content-Disposition'])
         self.client.credentials()
         self.assertEqual(self.download().status_code, 401)
 

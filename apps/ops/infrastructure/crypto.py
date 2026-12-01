@@ -25,7 +25,7 @@ def decrypt_file(src: str, dst: str, key: str) -> None:
     f = Fernet(key.encode() if isinstance(key, str) else key)
     with open(src, 'rb') as i, open(dst, 'wb') as o:
         if i.read(len(MAGIC)) != MAGIC:
-            raise DecryptionError("Ce fichier n'est pas une sauvegarde chiffrée RISE'ING.")
+            raise DecryptionError("Ce fichier n'est pas une sauvegarde chiffrée RISKENG.")
         while head := i.read(4):
             (n,) = struct.unpack('>I', head)
             try:

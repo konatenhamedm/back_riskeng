@@ -18,7 +18,7 @@ def build_pilot_workbook(path: str, *, questions: int = 160, blank_rows: int = 1
     wb = Workbook()
     ws = wb.active
     ws.title = 'LISEZ-MOI'
-    ws['A1'] = 'Jeu pilote fictif — RISE’ING (recette R08)'
+    ws['A1'] = 'Jeu pilote fictif — RISKENG (recette R08)'
     ck = wb.create_sheet('Checklist')
     ck.append(['Code *', 'Thème *', 'Module d’activité', 'Question *', 'Consigne', 'Vérification attendue', 'Mode de vérification', 'Obligatoire'])
     ck.append(['#EXEMPLE-01', 'Incendie', '', 'Ligne d’exemple ignorée', '', '', '', 'Oui'])

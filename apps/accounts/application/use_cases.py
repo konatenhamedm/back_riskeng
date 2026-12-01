@@ -126,7 +126,7 @@ class InviteUserUseCase:
             expires_at=timezone.now() + timedelta(days=INVITATION_DAYS), invited_by=actor,
         )
         link = f'{settings.FRONTEND_URL}/accept-invite?token={token}'
-        send_mail("Invitation à rejoindre RISE'ING", f"Vous êtes invité(e) à créer votre compte RISE'ING.\n\nLien (valable {INVITATION_DAYS} jours) : {link}\n",
+        send_mail("Invitation à rejoindre RISKENG", f"Vous êtes invité(e) à créer votre compte RISKENG.\n\nLien (valable {INVITATION_DAYS} jours) : {link}\n",
                   settings.DEFAULT_FROM_EMAIL, [email])
         audit.record(audit.Action.USER_INVITE, actor=actor, request=request, obj=inv, after={'email': email, 'role': role})
         inv.raw_token = token  # exposé uniquement pour les tests / le mode DEBUG
@@ -157,7 +157,7 @@ class RequestPasswordResetUseCase:
             return
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         link = f'{settings.FRONTEND_URL}/reset-password?uid={uid}&token={default_token_generator.make_token(user)}'
-        send_mail("Réinitialisation de votre mot de passe RISE'ING", f'Lien valable 1 heure : {link}\n', settings.DEFAULT_FROM_EMAIL, [user.email])
+        send_mail("Réinitialisation de votre mot de passe RISKENG", f'Lien valable 1 heure : {link}\n', settings.DEFAULT_FROM_EMAIL, [user.email])
 
 
 class ConfirmPasswordResetUseCase:

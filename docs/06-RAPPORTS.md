@@ -29,7 +29,7 @@ Construite à partir des **rapports de site publiés (édition retenue)**. Sites
 
 ## Modèles et charte
 - *Modèles de rapport* (menu Catalogue) : sections retenues, titre de couverture, **pied de page paramétrable** (`{reference} {site} {version} {date} {page} {pages}`), modèle par défaut.
-- **Modèle Word du cabinet** : un `.docx` téléversé sert de base au Word généré (styles, en-tête, pied de page, logo conservés). Le PDF suit la charte RISE'ING standard (navy `#0F2A35`, teal `#1D6079`, ambre `#E0A526`) ; il ne peut pas réutiliser le Word du cabinet.
+- **Modèle Word du cabinet** : un `.docx` téléversé sert de base au Word généré (styles, en-tête, pied de page, logo conservés). Le PDF suit la charte RISKENG standard (navy `#0F2A35`, teal `#1D6079`, ambre `#E0A526`) ; il ne peut pas réutiliser le Word du cabinet.
 - *Sommaire Word* : champ Word actualisé à l'ouverture (Word propose la mise à jour). Le sommaire PDF est paginé automatiquement.
 
 ## Choix techniques

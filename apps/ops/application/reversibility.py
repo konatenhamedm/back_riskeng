@@ -27,7 +27,7 @@ EXCLUDED_MODELS = {'ops.opsexport', 'common.clientmutation', 'common.counter'}
 SECRET_FIELDS = {'accounts.user': {'password', 'mfa_secret'}, 'accounts.invitation': {'token_hash'}}
 BATCH = 500
 
-README = """Export de réversibilité — RISE'ING Consulting
+README = """Export de réversibilité — RISKENG Consulting
 ==============================================
 Cette archive contient l'intégralité des données de l'application, dans des formats ouverts, afin de pouvoir les restituer ou les migrer.
 
@@ -123,7 +123,7 @@ def build_export(dest_path: str) -> dict:
                 formulas[v.formula.code] = {'version': v.version_no, 'expression': v.expression}
         except Exception:  # noqa: BLE001 — l'export ne doit jamais échouer pour un détail documentaire
             pass
-        manifest = {'format_version': FORMAT_VERSION, 'application': "RISE'ING — logiciel de visite de risques", 'generated_at': datetime.now(timezone.utc).isoformat(),
+        manifest = {'format_version': FORMAT_VERSION, 'application': "RISKENG — logiciel de visite de risques", 'generated_at': datetime.now(timezone.utc).isoformat(),
                     'counts': counts, 'total_records': sum(counts.values()), 'files': files_manifest, 'formulas': formulas}
         zf.writestr('relations.json', json.dumps(relations_map(), ensure_ascii=False, indent=1))
         zf.writestr('README.txt', README)

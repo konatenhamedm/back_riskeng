@@ -101,7 +101,7 @@ class R01SingleSiteTests(ReportBase):
 class StampsFooterTemplateTests(ReportBase):
     def test_stamps_only_for_publication_and_nominative_needs_signing_right(self):
         self.as_user(self.admin)
-        s1 = self.client.post(f'{R}/stamps/', {'kind': 'FIRM', 'label': 'Cachet RISE’ING', 'image': png()}, format='multipart')
+        s1 = self.client.post(f'{R}/stamps/', {'kind': 'FIRM', 'label': 'Cachet RISKENG', 'image': png()}, format='multipart')
         s2 = self.client.post(f'{R}/stamps/', {'kind': 'PERSONAL', 'user': self.rev.pk, 'label': 'Awa — Ingénieur', 'image': png((140, 30, 30))}, format='multipart')
         self.assertEqual((s1.status_code, s2.status_code), (201, 201), (s1.data, s2.data))
         self.assertEqual(self.client.post(f'{R}/stamps/', {'kind': 'FIRM', 'label': 'x', 'image': SimpleUploadedFile('x.png', b'pas une image')}, format='multipart').status_code, 400)

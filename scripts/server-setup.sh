@@ -80,7 +80,7 @@ PRIVATE_MEDIA_ROOT=$APP/private_media
 BACKUP_ENCRYPTION_KEY=$BACKUP_KEY
 BOOTSTRAP_ADMIN_EMAIL=$ADMIN_EMAIL_DEFAULT
 EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
-DEFAULT_FROM_EMAIL=RISE'ING <no-reply@riskeng.site>
+DEFAULT_FROM_EMAIL=RISKENG <no-reply@riskeng.site>
 ENV
   $SUDO install -o "$RUN_USER" -g "$RUN_GROUP" -m 600 /tmp/riseing.env "$APP/.env"
   rm -f /tmp/riseing.env
@@ -118,7 +118,7 @@ if [ ! -f /etc/systemd/system/$SERVICE.service ]; then
 fi
 $SUDO tee /etc/systemd/system/$SERVICE.service >/dev/null <<UNIT
 [Unit]
-Description=RISE'ING backend (gunicorn)
+Description=RISKENG backend (gunicorn)
 After=network.target postgresql.service
 
 [Service]

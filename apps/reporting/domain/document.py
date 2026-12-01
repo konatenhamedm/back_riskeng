@@ -68,7 +68,7 @@ class Document:
     footer_vars: dict = field(default_factory=dict)
     watermark: str = ''                                             # ex. « BROUILLON »
     stamps: list[tuple[str, bytes]] = field(default_factory=list)  # (légende, image) insérés à la signature
-    brand: str = 'RISE’ING Consulting'
+    brand: str = 'RISKENG Consulting'
     colors: dict = field(default_factory=lambda: {'navy': '0F2A35', 'teal': '1D6079', 'amber': 'E0A526', 'ok': '1E8E5A', 'warn': 'B87408', 'bad': 'C9374A', 'info': '2C7DA0'})
     base_docx_path: str | None = None
     toc: bool = True

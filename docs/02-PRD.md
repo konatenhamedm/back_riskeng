@@ -1,9 +1,9 @@
-# 02 — PRD : Logiciel de visite de risques RISE'ING
+# 02 — PRD : Logiciel de visite de risques RISKENG
 
 Version 0.1 — 29/11/2026 — Source : cahier des charges du 28/11/2026.
 
 ## 1. Contexte et objectif
-RISE'ING Consulting réalise des visites de risques pour des assureurs/courtiers. Aujourd'hui : classeur Excel (20 onglets, 800 lignes de contrôle pour 5 sites) + rapport Word. Objectif : **application web en français** (responsive Safari/Chrome, Mac/tablette/smartphone) couvrant préparation, visite, valorisation des capitaux, actions, validation et production de rapports (Word + PDF), sans ouvrir Excel.
+RISKENG Consulting réalise des visites de risques pour des assureurs/courtiers. Aujourd'hui : classeur Excel (20 onglets, 800 lignes de contrôle pour 5 sites) + rapport Word. Objectif : **application web en français** (responsive Safari/Chrome, Mac/tablette/smartphone) couvrant préparation, visite, valorisation des capitaux, actions, validation et production de rapports (Word + PDF), sans ouvrir Excel.
 
 **Dates clés** : démarrage des visites **15/01/2027** → un MVP testable doit exister avant (cf. plan §03).
 
@@ -76,7 +76,7 @@ RISE'ING Consulting réalise des visites de risques pour des assureurs/courtiers
 | EF-8.1 | « Générer le rapport » : périmètre, modèle, date d'arrêté, langue FR, annexes | M | |
 | EF-8.2 | Rapport de site (couverture → annexes photo) ; synthèse multi-sites (liste, état, version retenue, comparaisons) | M | R01/R07 |
 | EF-8.3 | Synthèse **partielle** nommant inclus/en attente et périmètre des totaux ; définitive = tout le périmètre approuvé | M | R07 |
-| EF-8.4 | Sortie **DOCX modifiable + PDF** : sommaire, pagination, charte RISE'ING, pied de page paramétrable, cachets selon droits | M | |
+| EF-8.4 | Sortie **DOCX modifiable + PDF** : sommaire, pagination, charte RISKENG, pied de page paramétrable, cachets selon droits | M | |
 | EF-8.5 | Exclusion des preuves restreintes des exports externes | M | R07 |
 | EF-8.6 | Publication : auteur, validateur, date, données+fichiers conservés ; versionnage ; **snapshot immuable** ; dépôt du Word modifié | M | R07 |
 | EF-8.7 | Circuit : préparation → visite en cours → soumis → à compléter → validé → publié ; limites acceptées par le relecteur ; poste incomplet ne devient pas capital validé | M | |

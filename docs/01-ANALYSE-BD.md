@@ -1,6 +1,6 @@
-# 01 — Analyse de la base de données (RISE'ING — Logiciel de visite de risques)
+# 01 — Analyse de la base de données (RISKENG — Logiciel de visite de risques)
 
-> Source : *Cahier des charges RISE'ING Consulting* (28/11/2026). Cible : PostgreSQL 16, Django 6 / DRF, Clean Architecture.
+> Source : *Cahier des charges RISKENG Consulting* (28/11/2026). Cible : PostgreSQL 16, Django 6 / DRF, Clean Architecture.
 > Limite : le classeur `RISEING_GNA_Checklist_Terrain_5_Sites_2027(1).xlsx` n'a pas été fourni ; les 20 onglets sont déduits de l'annexe du cahier des charges. Le dictionnaire onglet → champ → règle → contrôle de recette sera finalisé dès réception (cf. §9).
 
 ## 1. Décisions structurantes
