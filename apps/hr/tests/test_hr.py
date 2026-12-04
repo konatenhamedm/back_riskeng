@@ -361,6 +361,16 @@ class CompanyDataVisibilityTests(Base):
         self.assertEqual(d['actions'], {'open': 1, 'overdue': 1, 'p1_open': 1, 'closed': 0})
         self.assertEqual(d['by_site'], [{'label': 'Usine A', 'count': 1}])
 
+    def test_admin_can_do_everything_hr_does_on_every_company(self):
+        self.auth('admin@r.test')
+        self.assertEqual(self.client.get('/api/v1/hr/dashboard/').data['sites'], 2)   # toutes les entreprises
+        self.assertEqual(self.client.get('/api/v1/hr/reports/').data['count'], 2)
+        self.assertEqual(self.client.get(f'/api/v1/hr/reports/{self.pub_b.pk}/download/?fmt=pdf').status_code, 200)
+        self.assertEqual(self.client.get(f'/api/v1/hr/actions/?organization={self.b.pk}').data['count'], 1)
+        r = self.client.post('/api/v1/hr/employees/', {'organization': str(self.b.pk), 'matricule': 'Z1', 'last_name': 'N', 'first_name': 'P', 'email': 'z@b.test'}, format='json')
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(self.client.post(f"/api/v1/hr/employees/{r.data['id']}/invite/").status_code, 200)
+
     def test_read_only_and_employees_excluded(self):
         self.assertEqual(self.client.post('/api/v1/hr/actions/', {}, format='json').status_code, 403)
         self.assertIn(self.client.delete(f'/api/v1/hr/reports/{self.pub.pk}/').status_code, (403, 404, 405))
