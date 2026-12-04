@@ -2,6 +2,7 @@ import re
 from io import BytesIO
 
 from django.core import mail
+from django.utils.timezone import now as timezone_now
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from openpyxl import load_workbook
@@ -288,3 +289,85 @@ class HrAccessGrantTests(Base):
         self.assertEqual(self.client.post('/api/v1/hr/accesses/grant/', {'email': 'rh@a.test', 'organization': str(self.a.pk)}, format='json').data['status'], 'granted')
         acc.refresh_from_db()
         self.assertTrue(acc.is_current)
+
+
+class CompanyDataVisibilityTests(Base):
+    """Ce que le RH peut consulter de son entreprise (lecture seule) et, surtout, ce qu'il ne voit pas."""
+
+    def setUp(self):
+        super().setUp()
+        import tempfile
+        from datetime import date, timedelta
+
+        from django.core.files.base import ContentFile
+        from django.test import override_settings
+
+        from apps.actions.models import Action
+        from apps.missions.infrastructure.models import Mission, MissionSite, PriorityScale
+        from apps.reporting.infrastructure.models import Report, ReportFile
+
+        tmp = tempfile.mkdtemp()
+        self._ov = override_settings(PRIVATE_MEDIA_ROOT=tmp)
+        self._ov.enable()
+        self.addCleanup(self._ov.disable)
+        self.site_b = CreateSiteUseCase().execute(name='Site B', operating_company=self.b)
+        mission = Mission.objects.create(reference='MIS-1', object='Campagne', mandant=self.b, insured=self.a, start_date=date.today(), end_date=date.today() + timedelta(days=30),
+                                         manager=self.admin, priority_scale=PriorityScale.objects.first())
+        self.ms_a = MissionSite.objects.create(mission=mission, site=self.site_a)
+        self.ms_b = MissionSite.objects.create(mission=mission, site=self.site_b)
+        mk = lambda ms, **kw: Report.objects.create(kind='SITE', mission=mission, mission_site=ms, cutoff_date=date.today(), title=kw.pop('title', 'R'), **kw)  # noqa: E731
+        self.pub = mk(self.ms_a, title='Publié A', status='PUBLISHED', version_no=1, published_at=timezone_now())
+        self.draft = mk(self.ms_a, title='Brouillon A', status='DRAFT')
+        self.pub_b = mk(self.ms_b, title='Publié B', status='PUBLISHED', version_no=1, published_at=timezone_now())
+        for r in (self.pub, self.pub_b):
+            ReportFile.objects.create(report=r, format='PDF', file=ContentFile(b'%PDF-1.4 test', name='r.pdf'), sha256='x', size=13)
+        today = date.today()
+        mka = lambda ms, code, **kw: Action.objects.create(mission_site=ms, code=code, expected_result='Faire', priority=kw.pop('priority', 'P2'), issued_on=today - timedelta(days=60),  # noqa: E731
+                                                          target_due=kw.pop('target_due', today + timedelta(days=30)), **kw)
+        mka(self.ms_a, 'A-1', budget_fcfa=5_000_000, obstacle='secret', target_due=today - timedelta(days=5), priority='P1')
+        mka(self.ms_a, 'A-2', status='CANCELLED', cancel_reason='x')
+        mka(self.ms_b, 'B-1')
+        self.emp(self.a, 'A1', site=self.site_a)
+        self.auth('rh@a.test')
+
+    def test_sites_scoped_with_headcount(self):
+        rows = self.client.get('/api/v1/hr/sites/').data['results']
+        self.assertEqual([(r['name'], r['employee_count']) for r in rows], [('Usine A', 1)])
+
+    def test_only_published_reports_of_own_company(self):
+        titles = [r['title'] for r in self.client.get('/api/v1/hr/reports/').data['results']]
+        self.assertEqual(titles, ['Publié A'])   # ni le brouillon, ni le rapport de l'autre entreprise
+
+    def test_report_download_scoped_and_audited(self):
+        r = self.client.get(f'/api/v1/hr/reports/{self.pub.pk}/download/?fmt=pdf')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(b''.join(r.streaming_content), b'%PDF-1.4 test')
+        self.assertTrue(AuditLog.objects.filter(action='DOWNLOAD_SENSITIVE', object_id=str(self.pub.pk)).exists())
+        for other in (self.pub_b, self.draft):
+            self.assertEqual(self.client.get(f'/api/v1/hr/reports/{other.pk}/download/?fmt=pdf').status_code, 404)
+
+    def test_actions_scoped_and_sensitive_fields_hidden(self):
+        rows = self.client.get('/api/v1/hr/actions/').data['results']
+        self.assertEqual([r['code'] for r in rows], ['A-1'])   # ni annulée, ni autre entreprise
+        self.assertTrue(rows[0]['is_overdue'])
+        for hidden in ('budget_fcfa', 'obstacle', 'p1_measure', 'cancel_reason'):
+            self.assertNotIn(hidden, rows[0])
+        self.assertEqual(self.client.get('/api/v1/hr/actions/?overdue=1').data['count'], 1)
+        self.assertEqual(self.client.get('/api/v1/hr/actions/?priority=P3').data['count'], 0)
+
+    def test_dashboard(self):
+        d = self.client.get('/api/v1/hr/dashboard/').data
+        self.assertEqual((d['employees']['active'], d['employees']['without_account'], d['sites'], d['reports_published']), (1, 1, 1, 1))
+        self.assertEqual(d['actions'], {'open': 1, 'overdue': 1, 'p1_open': 1, 'closed': 0})
+        self.assertEqual(d['by_site'], [{'label': 'Usine A', 'count': 1}])
+
+    def test_read_only_and_employees_excluded(self):
+        self.assertEqual(self.client.post('/api/v1/hr/actions/', {}, format='json').status_code, 403)
+        self.assertIn(self.client.delete(f'/api/v1/hr/reports/{self.pub.pk}/').status_code, (403, 404, 405))
+        self.auth('rh@b.test')   # autre RH : ne voit pas les données de l'entreprise A
+        self.assertEqual([r['title'] for r in self.client.get('/api/v1/hr/reports/').data['results']], ['Publié B'])
+        u = User.objects.create_user('emp@a.test', PWD, role=Role.EMPLOYEE)
+        self.emp(self.a, 'A9', user=u, email='emp@a.test')
+        self.auth('emp@a.test')
+        for url in ('dashboard', 'sites', 'reports', 'actions'):
+            self.assertEqual(self.client.get(f'/api/v1/hr/{url}/').status_code, 403, url)
