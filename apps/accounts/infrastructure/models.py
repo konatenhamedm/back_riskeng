@@ -26,7 +26,7 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    """Compte individuel d'un membre du cabinet (admin, relecteur ou ingénieur terrain)."""
+    """Compte individuel : membre du cabinet (admin, relecteur, ingénieur) ou profil RH / Employé d'une entreprise assurée."""
 
     username = None
     email = models.EmailField('Adresse e-mail', unique=True)
@@ -64,6 +64,8 @@ class Invitation(models.Model):
     email = models.EmailField()
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.ENGINEER)
     can_sign_technical_opinion = models.BooleanField(default=False)
+    # Profils RH / Employé : entreprise assurée à laquelle le compte sera rattaché à l'acceptation.
+    organization = models.ForeignKey('directory.Organization', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
     accepted_at = models.DateTimeField(null=True, blank=True)

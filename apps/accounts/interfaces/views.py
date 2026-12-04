@@ -8,8 +8,8 @@ from rest_framework.views import APIView
 
 from apps.accounts.application import use_cases as uc
 from apps.accounts.infrastructure.models import AuditLog, Invitation, User
-from apps.common.permissions import IsActiveStaff, RoleBasedPermission
-from apps.common.roles import ADMIN_ROLES, REVIEW_ROLES
+from apps.common.permissions import IsActiveUser, RoleBasedPermission
+from apps.common.roles import ADMIN_ROLES, REVIEW_ROLES, Role
 
 from . import serializers as s
 
@@ -32,7 +32,7 @@ class LoginView(PublicView):
 
 @extend_schema(tags=['Auth'], responses=s.UserSerializer)
 class MeView(generics.RetrieveAPIView):
-    permission_classes = [IsActiveStaff]
+    permission_classes = [IsActiveUser]
     serializer_class = s.UserSerializer
 
     def get_object(self):
@@ -74,7 +74,7 @@ class PasswordResetConfirmView(PublicView):
 
 @extend_schema(tags=['Auth'], request=s.ChangePasswordSerializer)
 class ChangePasswordView(APIView):
-    permission_classes = [IsActiveStaff]
+    permission_classes = [IsActiveUser]
 
     def post(self, request):
         data = s.ChangePasswordSerializer(data=request.data)
@@ -85,7 +85,7 @@ class ChangePasswordView(APIView):
 
 @extend_schema(tags=['Auth'])
 class MfaSetupView(APIView):
-    permission_classes = [IsActiveStaff]
+    permission_classes = [IsActiveUser]
 
     def post(self, request):
         return Response(uc.SetupMfaUseCase().execute(request.user))
@@ -93,7 +93,7 @@ class MfaSetupView(APIView):
 
 @extend_schema(tags=['Auth'], request=s.OtpCodeSerializer, responses=s.UserSerializer)
 class MfaEnableView(APIView):
-    permission_classes = [IsActiveStaff]
+    permission_classes = [IsActiveUser]
 
     def post(self, request):
         data = s.OtpCodeSerializer(data=request.data)
@@ -108,7 +108,7 @@ class UserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Creat
                   mixins.UpdateModelMixin, viewsets.GenericViewSet):
     """Comptes : lecture admin/relecteur (affectations), écriture admin uniquement."""
 
-    queryset = User.objects.all()
+    queryset = User.objects.exclude(role__in=(Role.HR, Role.EMPLOYEE))   # profils RH / Employé : gérés dans le module RH
     permission_classes = [RoleBasedPermission]
     read_roles = REVIEW_ROLES
     write_roles = ADMIN_ROLES
@@ -145,7 +145,7 @@ class UserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Creat
 
 @extend_schema(tags=['Utilisateurs'])
 class InvitationViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
-    queryset = Invitation.objects.all()
+    queryset = Invitation.objects.filter(organization__isnull=True)
     serializer_class = s.InvitationSerializer
     permission_classes = [RoleBasedPermission]
     read_roles = ADMIN_ROLES

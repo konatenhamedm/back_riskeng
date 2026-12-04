@@ -43,7 +43,7 @@ def api_root(request):
     """Index de l'API : point d'entrée pour découvrir les ressources."""
     base = request.build_absolute_uri('/api/v1/')
     names = ['auth/login', 'auth/me', 'directory', 'missions', 'catalogue', 'inspection', 'evidence', 'actions', 'valuation',
-             'pe', 'protection', 'formulas', 'reporting', 'quality', 'imports', 'ops', 'portal']
+             'pe', 'protection', 'formulas', 'reporting', 'quality', 'imports', 'ops', 'portal', 'hr']
     return Response({'name': "RISKENG API", 'version': 'v1', 'docs': request.build_absolute_uri('/api/docs/'),
                      'login': base + 'auth/login/', 'resources': {n: base + n + '/' for n in names}})
 
@@ -69,6 +69,7 @@ urlpatterns = [
     path('api/v1/actions/', include('apps.actions.urls')),
     path('api/v1/evidence/', include('apps.evidence.urls')),
     path('api/v1/portal/', include('apps.portal.urls')),
+    path('api/v1/hr/', include('apps.hr.urls')),
 ]
 
 if settings.API_DOCS_ENABLED:   # Swagger/Redoc : actifs en DEBUG et en environnement de test (API_DOCS_ENABLED=True)

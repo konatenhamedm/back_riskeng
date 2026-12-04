@@ -115,20 +115,27 @@ class DeactivateUserUseCase:
 
 class InviteUserUseCase:
     @transaction.atomic
-    def execute(self, *, email, role, can_sign_technical_opinion=False, actor, request=None) -> Invitation:
+    def execute(self, *, email, role, can_sign_technical_opinion=False, organization=None, actor, request=None, send=True) -> Invitation:
         email = User.objects.normalize_email(email)
+        if role in (Role.HR, Role.EMPLOYEE) and organization is None:
+            raise DomainError('Une entreprise est obligatoire pour un profil RH ou Employé.', 'organization_required', status_code=400)
+        if role not in (Role.HR, Role.EMPLOYEE):
+            organization = None
         if User.objects.filter(email__iexact=email).exists():
             raise DomainError('Un compte existe déjà pour cette adresse.', 'email_taken', status_code=409)
         Invitation.objects.filter(email__iexact=email, accepted_at__isnull=True).delete()
         token = secrets.token_urlsafe(32)
         inv = Invitation.objects.create(
             email=email, role=role, can_sign_technical_opinion=can_sign_technical_opinion, token_hash=_hash(token),
-            expires_at=timezone.now() + timedelta(days=INVITATION_DAYS), invited_by=actor,
+            expires_at=timezone.now() + timedelta(days=INVITATION_DAYS), invited_by=actor, organization=organization,
         )
         link = f'{settings.FRONTEND_URL}/accept-invite?token={token}'
-        send_mail("Invitation à rejoindre RISKENG", f"Vous êtes invité(e) à créer votre compte RISKENG.\n\nLien (valable {INVITATION_DAYS} jours) : {link}\n",
-                  settings.DEFAULT_FROM_EMAIL, [email])
-        audit.record(audit.Action.USER_INVITE, actor=actor, request=request, obj=inv, after={'email': email, 'role': role})
+        where = f' pour {organization.name}' if organization else ''
+        if send:
+            send_mail("Invitation à rejoindre RISKENG", f"Vous êtes invité(e) à créer votre compte RISKENG{where}.\n\nLien (valable {INVITATION_DAYS} jours) : {link}\n",
+                      settings.DEFAULT_FROM_EMAIL, [email])
+        audit.record(audit.Action.USER_INVITE, actor=actor, request=request, obj=inv,
+                     after={'email': email, 'role': role, **({'organization': organization.name} if organization else {})})
         inv.raw_token = token  # exposé uniquement pour les tests / le mode DEBUG
         return inv
 
@@ -144,6 +151,9 @@ class AcceptInvitationUseCase:
                                         role=inv.role, can_sign_technical_opinion=inv.can_sign_technical_opinion)
         inv.accepted_at = timezone.now()
         inv.save(update_fields=['accepted_at'])
+        if inv.organization_id:   # profils RH / Employé : rattachement à l'entreprise assurée
+            from apps.hr.application.linking import link_new_user
+            link_new_user(user, inv.organization, invited_by=inv.invited_by)
         audit.record(audit.Action.INVITE_ACCEPT, actor=user, request=request, obj=user)
         return user
 

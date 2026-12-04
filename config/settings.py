@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'apps.formulas',
     'apps.ops',
     'apps.portal',
+    'apps.hr',
 ]
 
 MIDDLEWARE = [

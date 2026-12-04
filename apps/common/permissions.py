@@ -1,10 +1,10 @@
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
-from .roles import Role
+from .roles import STAFF_ROLES, Role
 
 
-class IsActiveStaff(BasePermission):
-    """Utilisateur authentifié et actif (comptes sur invitation uniquement)."""
+class IsActiveUser(BasePermission):
+    """Utilisateur authentifié et actif, tous profils confondus (profil, mot de passe, double authentification)."""
 
     message = 'Accès refusé.'
 
@@ -13,7 +13,15 @@ class IsActiveStaff(BasePermission):
         return bool(user and user.is_authenticated and user.is_active)
 
 
-class RoleBasedPermission(IsActiveStaff):
+class IsActiveStaff(IsActiveUser):
+    """Membre du cabinet (admin, relecteur, ingénieur). Les profils RH et Employé des entreprises assurées en sont exclus :
+    toute vue qui n'est pas explicitement ouverte à ces profils leur est fermée par défaut."""
+
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and request.user.role in STAFF_ROLES
+
+
+class RoleBasedPermission(IsActiveUser):
     """Rôles par méthode : `read_roles` (GET/HEAD/OPTIONS), `write_roles` (autres) déclarés sur la vue."""
 
     def has_permission(self, request, view):
@@ -24,7 +32,7 @@ class RoleBasedPermission(IsActiveStaff):
 
 
 def roles_permission(*roles) -> type[BasePermission]:
-    class _RolesPermission(IsActiveStaff):
+    class _RolesPermission(IsActiveUser):
         def has_permission(self, request, view):
             return super().has_permission(request, view) and request.user.role in roles
 
@@ -41,4 +49,4 @@ class CanSignTechnicalOpinion(IsActiveStaff):
         return super().has_permission(request, view) and request.user.can_sign_technical_opinion
 
 
-__all__ = ['IsActiveStaff', 'RoleBasedPermission', 'roles_permission', 'CanSignTechnicalOpinion', 'Role']
+__all__ = ['IsActiveUser', 'IsActiveStaff', 'RoleBasedPermission', 'roles_permission', 'CanSignTechnicalOpinion', 'Role']
